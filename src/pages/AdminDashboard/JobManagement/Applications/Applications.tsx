@@ -27,7 +27,7 @@ import ChangeApplicationStatusModal from "../../../../components/AdminDashboard/
 import {
   useBulkDeleteApplicationsMutation,
   useBulkUpdateApplicationsStatusMutation,
-  useGetAllApplicationsQuery,
+  useGetAllApplicationsByJobIdQuery,
 } from "../../../../redux/Features/Application/applicationApi";
 import type { TApplication } from "../../../../types/application.types";
 import { useSelector } from "react-redux";
@@ -78,7 +78,8 @@ const Applications = () => {
     data: applications,
     isLoading,
     isFetching,
-  } = useGetAllApplicationsQuery({
+  } = useGetAllApplicationsByJobIdQuery({
+    jobId : jobId as string,
     keyword: searchValue,
     skip,
     limit,
@@ -299,6 +300,10 @@ const Applications = () => {
           badgeBg="bg-blue-100"
           badgeBorder="border-blue-400"
           badgeTextColor="text-blue-600"
+          onClick={() => {
+            setStatusFilter("all");
+            setPage(1);
+          }}
         />
         <StatusCard
           icon={<FiClock size={28} />}
@@ -308,6 +313,10 @@ const Applications = () => {
           badgeBg="bg-slate-100"
           badgeBorder="border-slate-400"
           badgeTextColor="text-slate-600"
+          onClick={() => {
+            setStatusFilter("New");
+            setPage(1);
+          }}
         />
         <StatusCard
           icon={<FiUserCheck size={28} />}
@@ -317,6 +326,10 @@ const Applications = () => {
           badgeBg="bg-yellow-100"
           badgeBorder="border-yellow-400"
           badgeTextColor="text-yellow-600"
+          onClick={() => {
+            setStatusFilter("Screening");
+            setPage(1);
+          }}
         />
         <StatusCard
           icon={<FiUsers size={28} />}
@@ -326,6 +339,10 @@ const Applications = () => {
           badgeBg="bg-indigo-100"
           badgeBorder="border-indigo-400"
           badgeTextColor="text-indigo-600"
+          onClick={() => {
+            setStatusFilter("Interview");
+            setPage(1);
+          }}
         />
         <StatusCard
           icon={<FiCheckCircle size={28} />}
@@ -335,6 +352,10 @@ const Applications = () => {
           badgeBg="bg-teal-100"
           badgeBorder="border-teal-400"
           badgeTextColor="text-teal-600"
+          onClick={() => {
+            setStatusFilter("Selected");
+            setPage(1);
+          }}
         />
         <StatusCard
           icon={<FiXCircle size={28} />}
@@ -344,6 +365,10 @@ const Applications = () => {
           badgeBg="bg-green-100"
           badgeBorder="border-green-400"
           badgeTextColor="text-green-600"
+          onClick={() => {
+            setStatusFilter("Hired");
+            setPage(1);
+          }}
         />
       </div>
 
