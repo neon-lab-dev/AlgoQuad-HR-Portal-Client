@@ -3,9 +3,10 @@ import { baseApi } from "../../Api/baseApi";
 
 const applicationApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getAllApplications: builder.query<
+    getAllApplicationsByJobId: builder.query<
       any,
       {
+        jobId: string;
         keyword?: string;
         status?: string;
         rating?:string;
@@ -39,7 +40,7 @@ const applicationApi = baseApi.injectEndpoints({
           params.append("page", String(filters.page));
 
         return {
-          url: `/application?${params.toString()}`,
+          url: `/application/by-job/${filters.jobId}?${params.toString()}`,
           method: "GET",
           credentials: "include",
         };
@@ -108,7 +109,7 @@ const applicationApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useGetAllApplicationsQuery,
+  useGetAllApplicationsByJobIdQuery,
   useGetSingleApplicationByIdQuery,
   useDeleteApplicationMutation,
   useUpdateApplicationMutation,
