@@ -12,10 +12,16 @@ import {
   FiXCircle,
 } from "react-icons/fi";
 import { useGetAdminStatsQuery } from "../../../../redux/Features/Admin/adminApi";
+import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { useCurrentUser } from "../../../../redux/Features/Auth/authSlice";
+import type { TUser } from "../../../../types/user.types";
 
 const AdminDashboard = () => {
- const {data, isLoading} = useGetAdminStatsQuery({});
- const statsData = data?.data || {};
+  const navigate = useNavigate();
+  const { data, isLoading } = useGetAdminStatsQuery({});
+  const statsData = data?.data || {};
+  const user = useSelector(useCurrentUser) as TUser;
 
   const stats = {
     activeJobOpenings: statsData?.activeJobOpenings,
@@ -42,6 +48,10 @@ const AdminDashboard = () => {
       badgeBg: "bg-green-100",
       badgeBorder: "border-green-400",
       badgeTextColor: "text-green-600",
+      onClick: () => {
+        // Handle click event for Active Openings card
+        navigate(`/dashboard/${user?.role}/jobs?status=Active`);
+      },
     },
     {
       icon: <FiUsers size={28} />,
@@ -154,6 +164,7 @@ const AdminDashboard = () => {
                   badgeBg={item.badgeBg}
                   badgeBorder={item.badgeBorder}
                   badgeTextColor={item.badgeTextColor}
+                  onClick={item.onClick}
                 />
               ))}
         </div>

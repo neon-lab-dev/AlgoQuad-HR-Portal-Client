@@ -8,25 +8,27 @@ import {
   FiAlertCircle,
   FiUsers,
   FiTrendingUp,
-  FiDownload,
 } from "react-icons/fi";
 import DashboardContainer from "../../../components/Dashboard/SharedComponents/DashboardContainer/DashboardContainer";
 import Loader from "../../../components/Shared/Loader/Loader";
 import { useGetAllEmployeesQuery } from "../../../redux/Features/Employee/employeeApi";
 import { useGetTimesheetOfAnEmployeeQuery } from "../../../redux/Features/Timesheet/timesheetApi";
-import toast from "react-hot-toast";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas-pro";
 import { ICONS } from "../../../assets";
+import DownloadReportModal from "../../../components/AdminDashboard/TeamTimesheetPage/DownloadReportModal/DownloadReportModal";
+import Button from "../../../components/Reusable/Button/Button";
 
 const TeamTimesheet = () => {
+  const [isDownloadReportModalOpen, setIsDownloadReportModalOpen] =
+    useState<boolean>(false);
+  const [showDownloadOptions, setShowDownloadOptions] = useState(false);
+
   // --- State ---
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("");
+  const [reportFor, setReportFor] = useState<"individual" | "all">();
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
   // Ref for the area to capture in PDF
   const printRef = useRef<HTMLDivElement>(null);
-  const [isDownloading, setIsDownloading] = useState(false);
 
   // --- Queries ---
   const { data: employeesData, isLoading: isLoadingEmployees } =
@@ -38,6 +40,7 @@ const TeamTimesheet = () => {
   const { data: timesheetData, isLoading: isLoadingTimesheet } =
     useGetTimesheetOfAnEmployeeQuery(
       {
+        scope: "individual",
         id: selectedEmployeeId,
         month: currentMonth.getMonth() + 1,
         year: currentMonth.getFullYear(),
@@ -45,14 +48,19 @@ const TeamTimesheet = () => {
       { skip: !selectedEmployeeId },
     );
 
-  const timesheet = timesheetData?.data || [];
+  const timesheet = timesheetData?.data?.[0]?.timesheets || [];
+
   const selectedEmployee = employees.find(
     (emp: any) => emp._id === selectedEmployeeId,
   );
 
-  // Convert API array into a lookup map: { "2026-10-29": 8 }
   const timesheetMap = timesheet.reduce((acc: any, curr: any) => {
-    const dateStr = new Date(curr.date).toISOString().split("T")[0];
+    if (!curr || !curr.date) return acc;
+
+    const dateObj = new Date(curr.date);
+    if (isNaN(dateObj.getTime())) return acc;
+
+    const dateStr = dateObj.toISOString().split("T")[0];
     acc[dateStr] = curr.hours;
     return acc;
   }, {});
@@ -76,6 +84,7 @@ const TeamTimesheet = () => {
     setCurrentMonth(
       new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1),
     );
+
   const nextMonth = () =>
     setCurrentMonth(
       new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1),
@@ -92,45 +101,6 @@ const TeamTimesheet = () => {
     0,
   );
   const daysLogged = Object.keys(timesheetMap).length;
-
-  // --- PDF Download Handler ---
-  const handleDownloadPdf = async () => {
-    if (!printRef.current || !selectedEmployee) return;
-    setIsDownloading(true);
-    const toastId = toast.loading("Generating PDF...");
-
-    try {
-      const element = printRef.current;
-
-      // 1. Capture the DOM element as a canvas
-      const canvas = await html2canvas(element, {
-        scale: 2, // Higher resolution
-        useCORS: true,
-        backgroundColor: "#ffffff",
-      });
-
-      const imgData = canvas.toDataURL("image/png");
-
-      // 2. Initialize PDF (A4 size, portrait)
-      const pdf = new jsPDF("p", "mm", "a4");
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-
-      // 3. Add Image to PDF
-      pdf.addImage(imgData, "PNG", 0, 10, pdfWidth, pdfHeight);
-
-      // 4. Save the file
-      const fileName = `${selectedEmployee.userId?.name.replace(/\s+/g, "_")}_Timesheet_${monthName.replace(/\s+/g, "_")}.pdf`;
-      pdf.save(fileName);
-
-      toast.success("PDF downloaded successfully!", { id: toastId });
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to generate PDF.", { id: toastId });
-    } finally {
-      setIsDownloading(false);
-    }
-  };
 
   return (
     <div className="font-Montserrat pb-10">
@@ -191,22 +161,66 @@ const TeamTimesheet = () => {
               </div>
             </div>
 
-            {/* Download Button (Only shows when an employee is selected) */}
-            {selectedEmployeeId && (
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-neutral-65 uppercase tracking-wide opacity-0 select-none hidden lg:block">
-                  Action
-                </label>
-                <button
-                  onClick={handleDownloadPdf}
-                  disabled={isDownloading || isLoadingTimesheet}
-                  className="flex items-center gap-2 bg-primary-10 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary-10/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed h-[38px]"
-                >
-                  {isDownloading ? "Generating..." : "Download PDF"}
-                  <FiDownload />
-                </button>
-              </div>
-            )}
+            <div className="relative">
+              <Button
+                onClick={() => setShowDownloadOptions((prev) => !prev)}
+                label=" Download Report"
+                variant="primary"
+                icon={ICONS.downloadWhite}
+                classNames="px-4 py-1.5 mt-4.5"
+              />
+
+              {showDownloadOptions && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Close download options"
+                    className="fixed inset-0 z-10 cursor-default"
+                    onClick={() => setShowDownloadOptions(false)}
+                  />
+
+                  <div className="absolute right-0 top-full mt-2 z-20 w-64 rounded-xl border border-neutral-98 bg-white p-2 shadow-xl">
+                    <button
+                      type="button"
+                      disabled={!selectedEmployeeId}
+                      onClick={() => {
+                        setReportFor("individual");
+                        setShowDownloadOptions(false);
+                        // handleDownloadPdf();
+                        setIsDownloadReportModalOpen(true);
+                      }}
+                      className="w-full rounded-lg px-3 py-3 text-left hover:bg-neutral-105 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <p className="text-sm font-semibold text-neutral-40">
+                        Download Individual Report
+                      </p>
+                      <p className="mt-1 text-xs text-neutral-65">
+                        Download the selected employee's monthly PDF
+                      </p>
+                    </button>
+
+                    <div className="my-1 border-t border-neutral-98" />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReportFor("all");
+                        setShowDownloadOptions(false);
+                        setIsDownloadReportModalOpen(true);
+                      }}
+                      className="w-full rounded-lg px-3 py-3 text-left hover:bg-neutral-105"
+                    >
+                      <p className="text-sm font-semibold text-neutral-40">
+                        Download Complete Report
+                      </p>
+                      <p className="mt-1 text-xs text-neutral-65">
+                        Export all active employees for a date range
+                      </p>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -379,6 +393,14 @@ const TeamTimesheet = () => {
           </div>
         )}
       </DashboardContainer>
+
+      <DownloadReportModal
+        isModalOpen={isDownloadReportModalOpen}
+        setIsModalOpen={setIsDownloadReportModalOpen}
+        employeeId={selectedEmployeeId}
+        reportFor={reportFor as "individual" | "all"}
+        currentMonth={currentMonth}
+      />
     </div>
   );
 };

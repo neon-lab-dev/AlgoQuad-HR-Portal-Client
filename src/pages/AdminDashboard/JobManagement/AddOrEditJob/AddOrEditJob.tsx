@@ -62,6 +62,11 @@ export type TJobFormValues = {
   responsibilities: string[];
   qualifications: string[];
   applicationDeadline?: string;
+  salary: {
+    min: number;
+    max: number;
+    currency: string;
+  };
 };
 
 const EMPTY: TJobFormValues = {
@@ -76,6 +81,11 @@ const EMPTY: TJobFormValues = {
   responsibilities: [""],
   qualifications: [""],
   applicationDeadline: "",
+  salary: {
+    min: 0,
+    max: 0,
+    currency: "₹",
+  },
 };
 
 const AddOrEditJob = () => {
@@ -139,6 +149,11 @@ const AddOrEditJob = () => {
         applicationDeadline: job.applicationDeadline
           ? new Date(job.applicationDeadline).toISOString().split("T")[0]
           : "",
+        salary: {
+          min: job.salary?.min ?? 0,
+          max: job.salary?.max ?? 0,
+          currency: job.salary?.currency ?? "₹",
+        },
       });
     }
   }, [isEdit, job, reset]);
@@ -161,6 +176,11 @@ const AddOrEditJob = () => {
       qualifications: (data.qualifications || [])
         .map((s) => s.trim())
         .filter(Boolean),
+      salary: {
+        min: Number(data.salary?.min) || 0,
+        max: Number(data.salary?.max) || 0,
+        currency: data.salary?.currency || "₹",
+      },
     };
 
     try {
@@ -279,6 +299,43 @@ const AddOrEditJob = () => {
               error={errors.status}
               options={STATUS_OPTIONS}
             />
+          </div>
+
+          {/* ---------- Row: Salary Details ---------- */}
+          <div>
+            <h3 className="text-sm font-semibold text-neutral-40 mb-4">
+              Salary Details
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+               <TextInput
+                label="Currency"
+                placeholder="e.g. ₹, $"
+                error={errors?.salary?.currency}
+                {...register("salary.currency")}
+                isRequired={false}
+              />
+              <TextInput
+                label="Minimum Salary"
+                type="number"
+                placeholder="e.g. 50000"
+                error={errors.salary?.min}
+                {...register("salary.min", {
+                  min: { value: 0, message: "Cannot be negative" },
+                })}
+                isRequired={false}
+              />
+              <TextInput
+                label="Maximum Salary"
+                type="number"
+                placeholder="e.g. 80000"
+                error={errors.salary?.max}
+                {...register("salary.max", {
+                  min: { value: 0, message: "Cannot be negative" },
+                })}
+                isRequired={false}
+              />
+             
+            </div>
           </div>
 
           {/* ---------- Job Description ---------- */}

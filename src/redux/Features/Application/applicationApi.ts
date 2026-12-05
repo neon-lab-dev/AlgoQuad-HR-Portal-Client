@@ -8,6 +8,7 @@ const applicationApi = baseApi.injectEndpoints({
       {
         keyword?: string;
         status?: string;
+        rating?:string;
         department?: string;
         skip?: number;
         limit?: number;
@@ -21,6 +22,9 @@ const applicationApi = baseApi.injectEndpoints({
 
         if (filters.status && filters.status !== "all")
           params.append("status", filters.status);
+
+        if (filters.rating && filters.rating !== "all")
+          params.append("rating", filters.rating);
 
         if (filters.department && filters.department !== "all")
           params.append("department", filters.department);
@@ -52,7 +56,7 @@ const applicationApi = baseApi.injectEndpoints({
       providesTags: ["jobs"],
     }),
 
-    deleteJob: builder.mutation<any, string>({
+    deleteApplication: builder.mutation<any, string>({
       query: (id) => ({
         url: `/job/delete/${id}`,
         method: "DELETE",
@@ -80,13 +84,35 @@ const applicationApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["application", "jobs"],
     }),
+
+    bulkUpdateApplicationsStatus: builder.mutation<any, any>({
+      query: (data) => ({
+        url: `/application/update/bulk`,
+        method: "PATCH",
+        body: data,
+        credentials: "include",
+      }),
+      invalidatesTags: ["application", "jobs"],
+    }),
+
+    bulkDeleteApplications: builder.mutation<any, any>({
+      query: (data) => ({
+        url: `/application/delete/bulk`,
+        method: "DELETE",
+        body: data,
+        credentials: "include",
+      }),
+      invalidatesTags: ["application", "jobs"],
+    }),
   }),
 });
 
 export const {
   useGetAllApplicationsQuery,
   useGetSingleApplicationByIdQuery,
-  useDeleteJobMutation,
+  useDeleteApplicationMutation,
   useUpdateApplicationMutation,
   useAddCandidateMutation,
+  useBulkUpdateApplicationsStatusMutation,
+  useBulkDeleteApplicationsMutation
 } = applicationApi;

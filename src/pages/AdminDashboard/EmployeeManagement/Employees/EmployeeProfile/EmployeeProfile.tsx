@@ -214,7 +214,7 @@ const EmployeeProfile = () => {
                 {employee.designation}
               </p>
               <p className="text-sm text-neutral-65 mt-0.5">
-                {employee.department} Department
+                Dept: {employee.department}
               </p>
 
               <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-neutral-105 text-neutral-50 text-xs font-mono border border-neutral-98">
@@ -284,6 +284,14 @@ const EmployeeProfile = () => {
                 </p>
                 <p className="text-sm font-medium text-neutral-40">
                   {employee.employmentType}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-neutral-65 uppercase tracking-wide mb-1">
+                  Manager
+                </p>
+                <p className="text-sm font-medium text-neutral-40">
+                  {employee?.manager?.name || "—"}
                 </p>
               </div>
               <div>
@@ -377,6 +385,14 @@ const EmployeeProfile = () => {
                 </p>
                 <p className="text-sm font-medium text-neutral-40">
                   {user?.country || "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-neutral-65 uppercase tracking-wide mb-1">
+                  Address
+                </p>
+                <p className="text-sm font-medium text-neutral-40">
+                  {user?.address || "—"}
                 </p>
               </div>
             </div>

@@ -12,20 +12,29 @@ import {
   FiEye,
   FiEdit3,
   FiStar,
+  FiTrash2,
+  FiRefreshCw,
 } from "react-icons/fi";
 import StatusCard from "../../../../components/Dashboard/SharedComponents/StatusCard/StatusCard";
 import DashboardContainer from "../../../../components/Dashboard/SharedComponents/DashboardContainer/DashboardContainer";
 import SearchInput from "../../../../components/Reusable/SearchInput/SearchInput";
 import Button from "../../../../components/Reusable/Button/Button";
 import Table from "../../../../components/Reusable/Table/Table";
+import type { BulkAction } from "../../../../components/Reusable/Table/Table"; // Import bulk action type
 import CandidateStatusBadge from "../../../../components/Reusable/CandidateStatusBadge/CandidateStatusBadge";
 import { formatDate } from "../../../../utils/formatDate";
 import ChangeApplicationStatusModal from "../../../../components/AdminDashboard/ApplicationsPage/ChangeApplicationStatusModal/ChangeApplicationStatusModal";
-import { useGetAllApplicationsQuery } from "../../../../redux/Features/Application/applicationApi";
+import {
+  useBulkDeleteApplicationsMutation,
+  useBulkUpdateApplicationsStatusMutation,
+  useGetAllApplicationsQuery,
+} from "../../../../redux/Features/Application/applicationApi";
 import type { TApplication } from "../../../../types/application.types";
 import { useSelector } from "react-redux";
 import { useCurrentUser } from "../../../../redux/Features/Auth/authSlice";
 import type { TUser } from "../../../../types/user.types";
+import toast from "react-hot-toast";
+import RatingFilter from "../../../../components/AdminDashboard/ApplicationsPage/RatingFilter/RatingFilter";
 
 const STATUS_OPTIONS = [
   "New",
@@ -34,6 +43,14 @@ const STATUS_OPTIONS = [
   "Selected",
   "Rejected",
   "Hired",
+];
+
+const RATING_OPTIONS = [
+  { label: "Any Rating", value: "all" },
+  { label: "Top Rated (≥ 8)", value: "topRated" },
+  { label: "Strong (≥ 5)", value: "strong" },
+  { label: "Average (≥ 3)", value: "average" },
+  { label: "Perfect (10 only)", value: "perfect" },
 ];
 
 const Applications = () => {
@@ -49,8 +66,13 @@ const Applications = () => {
   const [limit, setLimit] = useState<number>(10);
   const skip = (page - 1) * limit;
   const [statusFilter, setStatusFilter] = useState("all");
+  const [ratingFilter, setRatingFilter] = useState("all");
   const [selectedApplicationId, setSelectedApplicationId] =
     useState<string>("");
+
+  const [bulkUpdateApplicationsStatus] =
+    useBulkUpdateApplicationsStatusMutation();
+  const [bulkDeleteApplications] = useBulkDeleteApplicationsMutation();
 
   const {
     data: applications,
@@ -61,14 +83,9 @@ const Applications = () => {
     skip,
     limit,
     status: statusFilter,
+    rating: ratingFilter,
   });
   const allApplications = applications?.data?.applications || [];
-
-  // const { data } = useGetAllJobsQuery({
-  //   skip: 0,
-  //   limit: 10000,
-  // });
-  // const allJobs = data?.data?.jobs || [];
 
   // ---- Status-change modal state ----
   const [isChangeStatusModalOpen, setIsChangeStatusModalOpen] =
@@ -97,6 +114,67 @@ const Applications = () => {
     setSelectedApplicationId(row?._id);
     setIsChangeStatusModalOpen(true);
   };
+
+  // ---- BULK ACTIONS ----
+  const handleBulkStatusChange = async (ids: string[], status: string) => {
+    if (!status) return;
+
+    // Map the selected IDs into the payload format expected by your backend
+    const payload = {
+      updates: ids.map((id) => ({
+        applicationId: id,
+        status: status,
+      })),
+    };
+
+    toast.promise(bulkUpdateApplicationsStatus(payload).unwrap(), {
+      loading: `Updating ${ids.length} applications to ${status}...`,
+      success: (res) => {
+        // res.data.updatedCount is returned from your bulk controller
+        return `Successfully marked ${res?.data?.updatedCount || ids.length} applications as ${status}!`;
+      },
+      error: (err) => {
+        return err?.data?.message || "Failed to update applications.";
+      },
+    });
+  };
+
+  const handleBulkDelete = async (ids: string[]) => {
+    toast.promise(bulkDeleteApplications({ applicationIds: ids }).unwrap(), {
+      loading: `Deleting ${ids.length} applications...`,
+      success: (res) => {
+        return `Successfully deleted ${res?.data?.deletedCount || ids.length} applications!`;
+      },
+      error: (err) => {
+        return err?.data?.message || "Failed to delete applications.";
+      },
+    });
+  };
+
+  const bulkActions: BulkAction[] = [
+    // {
+    //   label: "Edit Fields",
+    //   icon: <BiPencil />,
+    //   onClick: (ids) => handleBulkStatusChange(ids),
+    // },
+    {
+      label: "Change Status",
+      icon: <FiRefreshCw />,
+      isDropdown: true, // Tells Table to render the dropdown UI
+      dropdownOptions: STATUS_OPTIONS.map((status) => ({
+        label: status,
+        value: status,
+      })), // Use your existing constant
+      onClick: (ids, status) => handleBulkStatusChange(ids, status),
+      className: "text-neutral-200",
+    },
+    {
+      label: "Delete",
+      icon: <FiTrash2 />,
+      onClick: (ids) => handleBulkDelete(ids),
+      className: "text-red-400 hover:text-red-300",
+    },
+  ];
 
   // ---- Table data ----
   const tableData =
@@ -292,24 +370,15 @@ const Applications = () => {
                     placeholder="Search by name, email, phone..."
                   />
 
-                  {/* Job filter (§3.6) */}
-                  {/* <select
-                    value={jobFilter}
-                    onChange={(e) => {
-                      setJobFilter(e.target.value);
-                      setPage(1);
-                    }}
-                    className="py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-10 focus:outline-none px-3 text-sm text-neutral-40 outline-none cursor-pointer"
-                  >
-                    <option value="all">All Jobs</option>
-                    {allJobs?.map((job: any) => (
-                      <option key={job?._id} value={job?._id}>
-                        {job?.title}
-                      </option>
-                    ))}
-                  </select> */}
-
-                  {/* Status filter (§3.6) */}
+                  {/* Rating filter */}
+                  <RatingFilter
+                    ratingFilter={ratingFilter}
+                    setRatingFilter={setRatingFilter}
+                    setPage={setPage}
+                    options={RATING_OPTIONS}
+                    placeholder="Rating"
+                  />
+                  {/* Status filter */}
                   <select
                     value={statusFilter}
                     onChange={(e) => {
@@ -356,6 +425,8 @@ const Applications = () => {
               totalPages={applications?.data?.meta?.totalPages || 1}
               limit={limit}
               setLimit={setLimit}
+              selectable={true} // <-- ENABLE SELECTION
+              bulkActions={bulkActions} // <-- PASS BULK ACTIONS
             />
           </div>
         </DashboardContainer>

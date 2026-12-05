@@ -8,6 +8,7 @@ interface StatusCardProps {
   badgeBg: string;
   badgeBorder: string;
   badgeTextColor: string;
+  onClick?: () => void;
 }
 
 const StatusCard: React.FC<StatusCardProps> = ({
@@ -18,11 +19,12 @@ const StatusCard: React.FC<StatusCardProps> = ({
   badgeBg,
   badgeBorder,
   badgeTextColor,
+  onClick
 }) => {
   return (
-    <div className="bg-white rounded-lg p-4 space-y-6 font-Montserrat">
+    <button onClick={onClick} className="bg-white rounded-lg p-4 space-y-6 font-Montserrat text-left">
       <div className="flex justify-between items-center">
-        <div className="size-[30px] p-[6px] bg-surface-40 flex justify-center items-center rounded-sm">
+        <div className="size-[30px] p-1.5 bg-surface-40 flex justify-center items-center rounded-sm">
           {typeof icon === "string" ? (
             <img src={icon} alt="icon" className="size-6" />
           ) : (
@@ -41,7 +43,7 @@ const StatusCard: React.FC<StatusCardProps> = ({
         <p className="text-[28px] leading-[32px]">{value}</p>
         <p className="leading-[22px]">{label}</p>
       </div>
-    </div>
+    </button>
   );
 };
 

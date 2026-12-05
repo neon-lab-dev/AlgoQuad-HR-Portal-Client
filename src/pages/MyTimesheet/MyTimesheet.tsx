@@ -104,10 +104,7 @@ const MyTimesheet = () => {
 
   // --- Handlers ---
   const handleDayClick = (dateStr: string, isPast: boolean) => {
-    if (isPast) {
-      toast.error("You cannot edit past timesheet entries.");
-      return;
-    }
+    console.log(isPast);
     setSelectedDate(dateStr);
     const existingHours = timesheetMap[dateStr] || 0;
     setLogHours(existingHours === 0 ? 8 : existingHours);
@@ -219,7 +216,6 @@ const MyTimesheet = () => {
               ))}
 
               {/* Days */}
-              {/* Days */}
               {Array.from({ length: daysInMonth }).map((_, i) => {
                 const dayNum = i + 1;
 
@@ -231,18 +227,24 @@ const MyTimesheet = () => {
                 );
                 const dateStr = `${iterDate.getFullYear()}-${String(iterDate.getMonth() + 1).padStart(2, "0")}-${String(iterDate.getDate()).padStart(2, "0")}`;
 
-                const isWeekend = false;
+                // const isWeekend =
+                //   iterDate.getDay() === 0 || iterDate.getDay() === 6;
 
                 // --- Date Comparison Logic ---
                 const today = new Date();
                 today.setHours(0, 0, 0, 0); // Normalize to midnight
 
-                const isPast = iterDate < today;
+                // Calculate the date 10 days ago
+                const tenDaysAgo = new Date(today);
+                tenDaysAgo.setDate(today.getDate() - 10);
+
+                // New logic: Allow dates between 10 days ago and today (inclusive)
+                const isOlderThan10Days = iterDate < tenDaysAgo;
                 const isFuture = iterDate > today;
                 const isToday = iterDate.getTime() === today.getTime();
 
-                // Disable if past OR future (only TODAY is clickable)
-                const isDisabled = isWeekend || isPast || isFuture;
+                // Disable if past 10 days OR future
+                const isDisabled = isOlderThan10Days || isFuture;
 
                 const hours = timesheetMap[dateStr] || 0;
 
@@ -250,21 +252,15 @@ const MyTimesheet = () => {
                   <div
                     key={dayNum}
                     onClick={() => {
-                      if (isWeekend) return;
-                      if (isPast) {
-                        return;
-                      }
-                      if (isFuture) {
-                        return;
-                      }
-                      handleDayClick(dateStr, isPast); // Only runs for today
+                      if (isDisabled) return;
+                      handleDayClick(dateStr, false); // We handle the "past" logic inside handleDayClick now
                     }}
                     className={`relative h-24 p-2 rounded-xl border flex flex-col justify-between transition-all ${
-                      isWeekend
-                        ? "bg-neutral-105/50 border-transparent text-neutral-65 cursor-not-allowed"
-                        : isDisabled
-                          ? "bg-neutral-100 border-neutral-98 opacity-70 cursor-not-allowed"
-                          : "bg-white border-primary-10 shadow-md cursor-pointer ring-2 ring-primary-10/20" // Highlight Today
+                      isDisabled
+                        ? "bg-neutral-100 border-neutral-98 opacity-70 cursor-not-allowed"
+                        : isToday
+                          ? "bg-white border-primary-10 shadow-md ring-2 ring-primary-10/20 cursor-pointer"
+                          : "bg-white border-neutral-98 hover:border-primary-10 cursor-pointer"
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -273,14 +269,13 @@ const MyTimesheet = () => {
                       >
                         {dayNum}
                       </span>
-                      {isToday && !isWeekend && (
+                      {isToday && (
                         <span className="text-[9px] font-bold text-primary-10 bg-primary-10/10 px-1.5 py-0.5 rounded uppercase">
                           Today
                         </span>
                       )}
                     </div>
 
-                    {!isWeekend && (
                       <div className="flex flex-col gap-1">
                         {hours > 0 ? (
                           <span
@@ -288,7 +283,7 @@ const MyTimesheet = () => {
                           >
                             {hours}h logged
                           </span>
-                        ) : isPast ? (
+                        ) : isOlderThan10Days ? (
                           <span className="text-xs font-medium text-neutral-60 flex items-center gap-1">
                             Missed
                           </span>
@@ -302,7 +297,6 @@ const MyTimesheet = () => {
                           </span>
                         )}
                       </div>
-                    )}
                   </div>
                 );
               })}

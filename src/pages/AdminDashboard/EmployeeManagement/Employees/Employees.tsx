@@ -41,6 +41,7 @@ const Employees = () => {
   const skip = (page - 1) * limit;
   const [departmentFilter, setDepartmentFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [employmentTypeFilter, setEmploymentTypeFilter] = useState("all");
 
   const { data, isLoading, isFetching } = useGetAllEmployeesQuery({
     keyword: searchValue,
@@ -48,6 +49,7 @@ const Employees = () => {
     limit,
     status: statusFilter,
     department: departmentFilter,
+    employmentTypeFilter: employmentTypeFilter,
   });
   const employee = data?.data || [];
 
@@ -240,6 +242,7 @@ const Employees = () => {
           badgeBg="bg-blue-100"
           badgeBorder="border-blue-400"
           badgeTextColor="text-blue-600"
+          onClick={() => statusFilter !== "all" ? setStatusFilter("all") : null}
         />
         <StatusCard
           icon={<FiUserCheck size={28} />}
@@ -249,6 +252,7 @@ const Employees = () => {
           badgeBg="bg-green-100"
           badgeBorder="border-green-400"
           badgeTextColor="text-green-600"
+          onClick={() => statusFilter !== "Active" ? setStatusFilter("Active") : null}
         />
         <StatusCard
           icon={<FiUserX size={28} />}
@@ -258,6 +262,7 @@ const Employees = () => {
           badgeBorder="border-red-400"
           badgeTextColor="text-red-600"
           badgeText="Revoked"
+          onClick={() => statusFilter !== "Inactive" ? setStatusFilter("Inactive") : null}
         />
         <StatusCard
           icon={<FiUsers size={28} />}
@@ -267,6 +272,7 @@ const Employees = () => {
           badgeBorder="border-purple-400"
           badgeTextColor="text-purple-600"
           badgeText="Temp"
+          onClick={() => employmentTypeFilter !== "Intern" ? setEmploymentTypeFilter("Intern") : null}
         />
       </div>
 
@@ -298,16 +304,18 @@ const Employees = () => {
 
                   {/* Status filter */}
                   <select
-                    value={statusFilter}
+                    value={employmentTypeFilter}
                     onChange={(e) => {
-                      setStatusFilter(e.target.value);
+                      setEmploymentTypeFilter(e.target.value);
                       setPage(1);
                     }}
                     className="py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-10 focus:outline-none px-3 text-sm text-neutral-40 outline-none cursor-pointer"
                   >
-                    <option value="all">All Status</option>
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
+                    <option value="all">All Employment Types</option>
+                    <option value="Full-time">Full Time</option>
+                    <option value="Part-time">Part Time</option>
+                    <option value="Contract">Contract</option>
+                    <option value="Intern">Intern</option>
                   </select>
 
                   {/* Department filter */}

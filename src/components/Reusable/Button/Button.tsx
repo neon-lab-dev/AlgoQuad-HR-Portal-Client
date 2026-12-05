@@ -22,7 +22,7 @@ const Button: React.FC<ReusableButtonProps> = ({
   isLoading = false,
 }) => {
   const baseClasses =
-    "text-[15px] leading-[18px] font-Montserrat -tracking-[0.16px] rounded-lg font-medium flex items-center gap-1 justify-center transition-all cursor-pointer disabled:cursor-not-allowed duration-300 ease-in-out transform px-4 py-4 whitespace-nowrap flex items-center justify-center gap-3";
+    "text-[15px] leading-[18px] font-Montserrat -tracking-[0.16px] rounded-lg font-medium flex items-center gap-1 justify-center transition-all cursor-pointer disabled:cursor-not-allowed duration-300 ease-in-out transform px-4 py-4 whitespace-nowrap flex items-center justify-center disabled:cursor-not-allowed";
 
   const variantClasses =
     variant === "primary"

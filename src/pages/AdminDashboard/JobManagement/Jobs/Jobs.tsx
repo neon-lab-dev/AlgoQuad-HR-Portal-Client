@@ -9,8 +9,9 @@ import {
   FiTrash2,
   FiEye,
   FiFile,
+  FiRefreshCw,
 } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 
@@ -19,9 +20,12 @@ import DashboardContainer from "../../../../components/Dashboard/SharedComponent
 import SearchInput from "../../../../components/Reusable/SearchInput/SearchInput";
 import Button from "../../../../components/Reusable/Button/Button";
 import Table from "../../../../components/Reusable/Table/Table";
+import type { BulkAction } from "../../../../components/Reusable/Table/Table";
 import { formatDate } from "../../../../utils/formatDate";
 import JobStatusBadge from "../../../../components/Reusable/JobStatusBadge/JobStatusBadge";
 import {
+  useBulkDeleteJobsMutation,
+  useBulkUpdateJobStatusMutation,
   useDeleteJobMutation,
   useGetAllJobsQuery,
   useUpdateJobMutation,
@@ -32,19 +36,32 @@ import { useSelector } from "react-redux";
 import { useCurrentUser } from "../../../../redux/Features/Auth/authSlice";
 import type { TUser } from "../../../../types/user.types";
 import { HiOutlineShare } from "react-icons/hi2";
+import ConfirmationModal from "../../../../components/ConfirmationModal/ConfirmationModal";
 
 const Jobs = () => {
   const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+  const status = searchParams.get("status") || ""; 
+  
   const user = useSelector(useCurrentUser) as TUser;
+
   const [searchValue, setSearchValue] = useState("");
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
   const skip = (page - 1) * limit;
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [departmentFilter, setDepartmentFilter] = useState("all");
 
+  const [statusFilter, setStatusFilter] = useState(status? status : "all");
+  const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isConfirmationModalOpen, setIsConfirmationModalOpen] =
+    useState<boolean>(false);
+
+  // ---- Mutations ----
   const [updateJob] = useUpdateJobMutation();
   const [deleteJob] = useDeleteJobMutation();
+  const [bulkUpdateJobStatus] = useBulkUpdateJobStatusMutation();
+  const [bulkDeleteJobs, { isLoading: isDeletingJobs }] =
+    useBulkDeleteJobsMutation();
 
   const { data, isLoading, isFetching } = useGetAllJobsQuery({
     keyword: searchValue,
@@ -64,7 +81,7 @@ const Jobs = () => {
     draft: allJobs?.filter((j: TJob) => j.status === "Draft").length,
   };
 
-  // ---- Actions ----
+  // ---- Single Actions ----
   const handleDelete = async (id: string) => {
     toast.promise(deleteJob(id).unwrap(), {
       loading: "Deleting job...",
@@ -74,9 +91,7 @@ const Jobs = () => {
   };
 
   const handleStatusChange = async (id: string, status: string) => {
-    const data = {
-      status,
-    };
+    const data = { status };
     toast.promise(updateJob({ id, data }).unwrap(), {
       loading: `Updating to ${status}...`,
       success: `Job marked as ${status}.`,
@@ -84,39 +99,96 @@ const Jobs = () => {
     });
   };
 
-  // ---- Table data ----
-const tableData =
-  allJobs?.map((job: TJob) => ({
-    _id: job._id,
-    jobId: job.jobId,
-    title: job.title,
-    department: job.department,
-    openings: job.openings,
-    location: job.location,
-    employmentType: job.employmentType,
-    applicationDeadline: formatDate(job.applicationDeadline),
-    status: job.status,
-    createdDate: formatDate(job.createdAt),
-  })) || [];
+  // ---- Bulk Actions ----
+  const handleBulkStatusChange = async (ids: string[], status: string) => {
+    if (!status) return;
 
-const columns = [
-  { key: "jobId", label: "Job ID" }, // <-- Changed key to jobId
-  { key: "title", label: "Job Title" },
-  { key: "department", label: "Department" },
-  { key: "openings", label: "Openings" },
-  { key: "location", label: "Location" },
-  { key: "employmentType", label: "Type" },
-  { key: "applicationDeadline", label: "Deadline" },
-  {
-    key: "status",
-    label: "Status",
-    render: (row: any) => <JobStatusBadge status={row.status} />,
-  },
-  { key: "createdDate", label: "Created" },
-];
+    const payload = {
+      updates: ids.map((id) => ({ jobId: id, status })),
+    };
+
+    toast.promise(bulkUpdateJobStatus(payload).unwrap(), {
+      loading: `Updating ${ids.length} jobs to ${status}...`,
+      success: (res: any) => {
+        return `Successfully marked ${res?.data?.updatedCount || ids.length} jobs as ${status}.`;
+      },
+      error: (err: any) => err?.data?.message || "Failed to update jobs.",
+    });
+  };
+
+  const handleBulkDelete = async () => {
+    toast.promise(bulkDeleteJobs({ jobIds: selectedIds }).unwrap(), {
+      loading: `Deleting ${selectedIds.length} jobs...`,
+      success: (res: any) => {
+        setIsConfirmationModalOpen(false);
+        return `Successfully deleted ${res?.data?.deletedCount || selectedIds.length} jobs.`;
+      },
+      error: (err: any) => err?.data?.message || "Failed to delete jobs.",
+    });
+  };
+
+  // ---- Define Bulk Actions for Table ----
+  const jobBulkActions: BulkAction[] = [
+    {
+      label: "Change Status",
+      icon: <FiRefreshCw />,
+      isDropdown: true,
+      dropdownOptions: [
+        { label: "Active", value: "Active" },
+        { label: "Closed", value: "Closed" },
+        { label: "Draft", value: "Draft" },
+      ],
+      onClick: (ids, status) => handleBulkStatusChange(ids, status as string),
+      className: "text-neutral-200",
+    },
+    {
+      label: "Delete",
+      icon: <FiTrash2 />,
+      onClick: (ids) => {
+        setSelectedIds(ids);
+        setIsConfirmationModalOpen(true);
+      },
+      className: "text-red-400 hover:text-red-300",
+    },
+  ];
+
+  // ---- Table data ----
+    const tableData =
+    allJobs?.map((job: TJob) => ({
+      _id: job._id,
+      jobId: job.jobId,
+      title: job.title,
+      // Keep it as a plain string for the Excel export
+      salary: job?.salary?.min !== 0
+        ? `${job.salary.currency || "INR"}${job.salary.min || 0} - ${job.salary.currency || "INR"}${job.salary.max || 0}` 
+        : "N/A",
+      department: job.department,
+      openings: job.openings,
+      location: job.location,
+      employmentType: job.employmentType,
+      applicationDeadline: formatDate(job.applicationDeadline),
+      status: job.status,
+      createdDate: formatDate(job.createdAt),
+    })) || [];
+
+  const columns = [
+    { key: "jobId", label: "Job ID" },
+    { key: "title", label: "Job Title" },
+    { key: "salary", label: "Salary Range" },
+    { key: "department", label: "Department" },
+    { key: "openings", label: "Openings" },
+    { key: "location", label: "Location" },
+    { key: "employmentType", label: "Type" },
+    { key: "applicationDeadline", label: "Deadline" },
+    {
+      key: "status",
+      label: "Status",
+      render: (row: any) => <JobStatusBadge status={row.status} />,
+    },
+    { key: "createdDate", label: "Created" },
+  ];
 
   const role = user?.role;
-
 
   const actions = [
     {
@@ -196,8 +268,6 @@ const columns = [
     saveAs(new Blob([buf], { type: "application/octet-stream" }), "jobs.xlsx");
   };
 
-
-
   return (
     <div>
       {/* ---- Stats Row ---- */}
@@ -210,6 +280,7 @@ const columns = [
           badgeBg="bg-blue-100"
           badgeBorder="border-blue-400"
           badgeTextColor="text-blue-600"
+          onClick={() => statusFilter !== "all" ? setStatusFilter("all") : null}
         />
         <StatusCard
           icon={<FiBriefcase size={28} />}
@@ -219,6 +290,7 @@ const columns = [
           badgeBg="bg-green-100"
           badgeBorder="border-green-400"
           badgeTextColor="text-green-600"
+          onClick={() => statusFilter !== "Active" ? setStatusFilter("Active") : null}
         />
         <StatusCard
           icon={<FiCheckCircle size={28} />}
@@ -228,6 +300,7 @@ const columns = [
           badgeBg="bg-orange-100"
           badgeBorder="border-orange-400"
           badgeTextColor="text-orange-600"
+          onClick={() => statusFilter !== "Closed" ? setStatusFilter("Closed") : null}
         />
         <StatusCard
           icon={<FiXCircle size={28} />}
@@ -237,6 +310,7 @@ const columns = [
           badgeBg="bg-slate-100"
           badgeBorder="border-slate-400"
           badgeTextColor="text-slate-600"
+          onClick={() => statusFilter !== "Draft" ? setStatusFilter("Draft") : null}
         />
       </div>
 
@@ -327,10 +401,41 @@ const columns = [
               totalPages={data?.data?.meta?.totalPages || 1}
               limit={limit}
               setLimit={setLimit}
+              selectable={user?.role !== "employee"}
+              bulkActions={jobBulkActions}
             />
           </div>
         </DashboardContainer>
       </div>
+
+      <ConfirmationModal
+        isConfirmationModalOpen={isConfirmationModalOpen}
+        setIsConfirmationModalOpen={setIsConfirmationModalOpen}
+        heading={"Delete Job(s)"}
+      >
+        <div className="p-6">
+          <p className="text-neutral-60 text-sm mb-6">
+            Are you sure you want to delete these jobs? This action will be
+            hard-delete and cannot be undone.
+          </p>
+          <div className="flex justify-end gap-3">
+            <Button
+              variant="secondary"
+              label="Cancel"
+              type="button"
+              onClick={() => setIsConfirmationModalOpen(false)}
+            />
+            <Button
+              variant="custom"
+              label={"Delete"}
+              type="button"
+              classNames={`py-2 px-4 text-white border-0 bg-red-600 hover:bg-red-700`}
+              onClick={handleBulkDelete}
+              isLoading={isDeletingJobs}
+            />
+          </div>
+        </div>
+      </ConfirmationModal>
     </div>
   );
 };

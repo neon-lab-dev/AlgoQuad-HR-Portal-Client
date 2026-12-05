@@ -9,6 +9,7 @@ const employeeApi = baseApi.injectEndpoints({
         keyword?: string;
         status?: string;
         department?: string;
+        employmentTypeFilter?: string;
         skip?: number;
         limit?: number;
         page?: number;
@@ -24,6 +25,9 @@ const employeeApi = baseApi.injectEndpoints({
 
         if (filters.department && filters.department !== "all")
           params.append("department", filters.department);
+
+        if (filters.employmentTypeFilter && filters.employmentTypeFilter !== "all")
+          params.append("employmentType", filters.employmentTypeFilter);
 
         if (filters.skip !== undefined)
           params.append("skip", String(filters.skip));

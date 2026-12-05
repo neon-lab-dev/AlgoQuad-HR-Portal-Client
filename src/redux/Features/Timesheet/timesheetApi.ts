@@ -14,10 +14,10 @@ const timesheetApi = baseApi.injectEndpoints({
     }),
 
     getTimesheetOfAnEmployee: builder.query({
-      query: ({ id, month, year }: { id: string; month: number; year: number }) => ({
-        url: `/timesheet/employee/${id}`,
+      query: ({ scope, id, month, year, dateFrom, dateTo }: { scope:string, id: string; month: number; year: number, dateFrom?: string, dateTo?:string }) => ({
+        url: `/timesheet/employee`,
         method: "GET",
-        params: { month, year },
+        params: {scope, id, month, year, dateFrom, dateTo },
         credentials: "include",
       }),
       providesTags: ["timesheet"],

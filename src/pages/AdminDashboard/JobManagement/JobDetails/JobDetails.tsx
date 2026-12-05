@@ -10,6 +10,7 @@ import {
   FiCheckCircle,
   FiClock,
   FiHash,
+  FiDollarSign,
 } from "react-icons/fi";
 
 import DashboardContainer from "../../../../components/Dashboard/SharedComponents/DashboardContainer/DashboardContainer";
@@ -156,6 +157,16 @@ const JobDetails = () => {
 
           {/* Middle Row: Quick Meta Facts Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-y-6 gap-x-4">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-semibold text-neutral-65 uppercase tracking-wide flex items-center gap-1.5">
+                <FiDollarSign size={12} /> Salary
+              </span>
+              <span className="text-sm font-medium text-neutral-40">
+                {job?.salary && (job.salary.min || job.salary.max)
+                  ? `${job.salary.currency || "INR"} ${job.salary.min.toLocaleString()} - ${job.salary.max.toLocaleString()}`
+                  : "N/A"}
+              </span>
+            </div>
             {/* Department */}
             <div className="flex flex-col gap-1">
               <span className="text-xs font-semibold text-neutral-65 uppercase tracking-wide flex items-center gap-1.5">
@@ -202,7 +213,7 @@ const JobDetails = () => {
             <span className="flex items-center gap-1.5">
               <FiHash size={13} className="text-neutral-50" />
               <span className="font-medium text-neutral-40">Job ID:</span>{" "}
-              {job._id}
+              {job.jobId}
             </span>
 
             <span className="flex items-center gap-1.5">

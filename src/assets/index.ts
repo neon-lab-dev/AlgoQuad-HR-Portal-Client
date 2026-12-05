@@ -56,6 +56,7 @@ import sortArrow from "./icons/sort-vertical.svg";
 import filter from "./icons/filter.svg";
 import eye from "./icons/eye.svg";
 import download from "./icons/download.svg";
+import downloadWhite from "./icons/download-white.svg";
 import medal from "./icons/medal-ribbons-star.svg";
 import grayCross from "./icons/gray-cross.svg";
 import pauseCircle from "./icons/pause-circle.svg";
@@ -148,6 +149,7 @@ export const ICONS = {
   filter,
   eye,
   download,
+  downloadWhite,
   medal,
   grayCross,
   pauseCircle,

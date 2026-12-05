@@ -19,6 +19,11 @@ export type TJob = {
   perks: string[];
   applications: string[];
   applicationDeadline: string;
+  salary: {
+    min?: number;
+    max?: number;
+    currency: string;
+  };
   addedBy: any;
   createdAt?: Date;
   updatedAt?: Date;

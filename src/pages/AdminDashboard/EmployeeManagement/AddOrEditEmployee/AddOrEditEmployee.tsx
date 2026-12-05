@@ -11,6 +11,7 @@ import SelectDropdown from "../../../../components/Reusable/SelectDropdown/Selec
 import Button from "../../../../components/Reusable/Button/Button";
 import {
   useAddEmployeeMutation,
+  useGetAllEmployeesQuery,
   useGetSingleEmployeeByIdQuery,
   useUpdateEmployeeMutation,
 } from "../../../../redux/Features/Employee/employeeApi";
@@ -39,6 +40,7 @@ export type TEmployeeFormValues = {
   city: string;
   state: string;
   country: string;
+  address:string;
   role: string;
 
   // Employee fields
@@ -46,6 +48,7 @@ export type TEmployeeFormValues = {
   designation: string;
   joiningDate: string;
   employmentType: string;
+  manager:string;
   accountStatus: string;
   employeeId?: string;
 };
@@ -58,11 +61,13 @@ const EMPTY: TEmployeeFormValues = {
   city: "",
   state: "",
   country: "",
+  address : "",
   role: "employee",
   department: "",
   designation: "",
   joiningDate: new Date().toISOString().split("T")[0], // Defaults to today
   employmentType: "Full-time",
+  manager : "",
   accountStatus: "Active",
 };
 
@@ -70,6 +75,15 @@ const AddOrEditEmployee = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
+
+  const { data: employeesData, isLoading: isLoadingEmployees } =
+    useGetAllEmployeesQuery({
+      limit: 1000,
+    });
+  const employees = employeesData?.data || [];
+
+  const [selectedEmployeeManager, setSelectedEmployeeManager] =
+    useState<string>("");
 
   const loggedInUser = useSelector(useCurrentUser) as TUser;
   const role = loggedInUser.role;
@@ -114,6 +128,7 @@ const AddOrEditEmployee = () => {
         city: user.city ?? "",
         state: user.state ?? "",
         country: user.country ?? "",
+        address : user?.address ?? "",
         role: user.role ?? "employee",
         department: employee.department ?? "",
         designation: employee.designation ?? "",
@@ -121,6 +136,7 @@ const AddOrEditEmployee = () => {
           ? new Date(employee.joiningDate).toISOString().split("T")[0]
           : "",
         employmentType: employee.employmentType ?? "Full-time",
+        manager: employee.manager ?? "",
         accountStatus: employee.accountStatus ?? "Active",
         employeeId: employee.employeeId ?? "",
       });
@@ -142,32 +158,44 @@ const AddOrEditEmployee = () => {
 
   // ---- Submit ----
   const handleFormSubmit = async (data: TEmployeeFormValues) => {
-    // We must use FormData because we are sending a file
     const formData = new FormData();
 
-    // Append all text fields
+    // Append manager only once
+    if (selectedEmployeeManager) {
+        formData.append("manager", selectedEmployeeManager);
+    }
+
+    // Append remaining fields
     Object.entries(data).forEach(([key, value]) => {
-      formData.append(key, value);
+        if (key === "manager") return;
+
+        if (value !== undefined && value !== null) {
+            if (Array.isArray(value)) {
+                value.forEach((item) => formData.append(key, item));
+            } else {
+                formData.append(key, String(value));
+            }
+        }
     });
 
-    // Append profile picture if selected
     if (profilePic) {
-      formData.append("file", profilePic);
+        formData.append("file", profilePic);
     }
 
     try {
-      if (isEdit && id) {
-        await updateEmployee({ id, data: formData }).unwrap();
-        toast.success("Employee updated successfully.");
-      } else {
-        await addEmployee(formData).unwrap();
-        toast.success("Employee created successfully.");
-      }
-      navigate(`/dashboard/${role}/employees`);
+        if (isEdit && id) {
+            await updateEmployee({ id, data: formData }).unwrap();
+            toast.success("Employee updated successfully.");
+        } else {
+            await addEmployee(formData).unwrap();
+            toast.success("Employee created successfully.");
+        }
+
+        navigate(`/dashboard/${role}/employees`);
     } catch (err: any) {
-      toast.error(err?.data?.message || "Something went wrong.");
+        toast.error(err?.data?.message || "Something went wrong.");
     }
-  };
+};
 
   // ---- Loading state ----
   if (isEdit && isLoadingEmp) {
@@ -309,6 +337,39 @@ const AddOrEditEmployee = () => {
                 error={errors.country}
                 {...register("country")}
               />
+              <TextInput
+                label="Address"
+                placeholder="Enter present/permanent address"
+                error={errors.address}
+                {...register("address")}
+              />
+
+              <div className="flex flex-col gap-1">
+                <label className="flex flex-row items-center w-full justify-between text-neutral-65">
+                  <span className="text-neutral-10 leading-[18px] text-[15px] font-medium tracking-[-0.16] ">
+                    Employee Manager
+                  </span>
+                  <span>
+                    <span className="text-neutral-85 leading-4 text-[13px] font-medium tracking-[-0.14]">
+                      {" "}
+                      Required
+                    </span>
+                  </span>
+                </label>
+                <select
+                  value={selectedEmployeeManager}
+                  onChange={(e) => setSelectedEmployeeManager(e.target.value)}
+                  disabled={isLoadingEmployees}
+                  className="w-full px-4 py-3.5 rounded-lg bg-white border-2 leading-[18px] focus:outline-none focus:border-primary-10 transition duration-300 cursor-pointer capitalize border-neutral-95"
+                >
+                  <option value="">Choose manager</option>
+                  {employees.map((emp: any) => (
+                    <option key={emp._id} value={emp.userId?._id}>
+                      {emp.userId?.name} ({emp.employeeId})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </Section>
 

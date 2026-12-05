@@ -80,6 +80,26 @@ const jobApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["jobs"],
     }),
+
+    bulkUpdateJobStatus: builder.mutation<any, any>({
+      query: (data) => ({
+        url: `/job/update/bulk`,
+        method: "PATCH",
+        body: data,
+        credentials: "include",
+      }),
+      invalidatesTags: ["jobs"],
+    }),
+
+    bulkDeleteJobs: builder.mutation<any, any>({
+      query: (data) => ({
+        url: `/job/delete/bulk`,
+        method: "DELETE",
+        body: data,
+        credentials: "include",
+      }),
+      invalidatesTags: ["jobs"],
+    }),
   }),
 });
 
@@ -89,4 +109,6 @@ export const {
   usePostJobMutation,
   useDeleteJobMutation,
   useUpdateJobMutation,
+  useBulkUpdateJobStatusMutation,
+  useBulkDeleteJobsMutation
 } = jobApi;
