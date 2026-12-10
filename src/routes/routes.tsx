@@ -21,6 +21,7 @@ import VerifyOTP from "../pages/Auth/VerifyOTP/VerifyOTP";
 import MyTimesheet from "../pages/MyTimesheet/MyTimesheet";
 import TeamTimesheet from "../pages/AdminDashboard/TeamTimesheet/TeamTimesheet";
 import ProtectedRoute from "./ProtectedRoute";
+import Candidates from "../pages/AdminDashboard/Candidates/Candidates";
 
 export const router = createBrowserRouter([
   {
@@ -122,6 +123,10 @@ export const router = createBrowserRouter([
       {
         path: "team-timesheet",
         element: <TeamTimesheet />,
+      },
+      {
+        path: "candidates",
+        element: <Candidates />,
       },
     ],
   },

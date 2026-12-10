@@ -52,6 +52,11 @@ export const adminMenus = [
     link: "/dashboard/admin/team-timesheet",
     icon: HiOutlineClipboardDocumentList,
   },
+  {
+    name: "Candidates",
+    link: "/dashboard/admin/candidates",
+    icon: HiOutlineClipboardDocumentList,
+  },
   // {
   //   name: "Queries",
   //   link: "/dashboard/admin/queries",
