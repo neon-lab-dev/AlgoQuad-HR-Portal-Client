@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -536,15 +535,6 @@ const columns = [
       />
     </div>
   );
-=======
-
-const Candidates = () => {
-    return (
-        <div>
-            hi
-        </div>
-    );
->>>>>>> 90334b3c8660594908e632ce5efc45b70eeb4995
 };
 
 export default Candidates;
