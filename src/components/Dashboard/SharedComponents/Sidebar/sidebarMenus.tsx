@@ -29,7 +29,7 @@ export const hrMenus = [
   },
   {
     name: "Candidates",
-    link: "/dashboard/admin/candidates",
+    link: "/dashboard/hr/candidates",
     icon: HiOutlineIdentification,
   },
   // {
