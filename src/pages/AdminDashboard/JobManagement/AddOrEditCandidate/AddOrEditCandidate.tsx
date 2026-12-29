@@ -19,13 +19,15 @@ import SelectDropdown from "../../../../components/Reusable/SelectDropdown/Selec
 import Button from "../../../../components/Reusable/Button/Button";
 import { DynamicList } from "../AddOrEditJob/AddOrEditJob";
 import { useAddCandidateMutation } from "../../../../redux/Features/Application/applicationApi";
+import { useGetSingleApplicationByIdQuery } from "../../../../redux/Features/Application/applicationApi";
+import { useUpdateApplicationMutation } from "../../../../redux/Application/applicationApi";
 import { useSelector } from "react-redux";
 import { useCurrentUser } from "../../../../redux/Features/Auth/authSlice";
 import type { TUser } from "../../../../types/user.types";
 import { useGetAllEmployeesQuery } from "../../../../redux/Features/Employee/employeeApi";
 
 // ---- Options ----
-const SOURCE_OPTIONS = ["HR", "Referral", "LinkedIn", "Website", "Other"];
+const SOURCE_OPTIONS = ["HR", "Referral", "LinkedIn", "System", "Other"];
 const STATUS_OPTIONS = [
   "New",
   "Screening",
@@ -46,7 +48,8 @@ export type TAddCandidateFormValues = {
   status: string;
   resumeRating: number;
   notes: string;
-  skills: string[];
+  domainExpertise: string;
+  topSkills: string[];
 };
 
 const EMPTY: TAddCandidateFormValues = {
@@ -60,14 +63,29 @@ const EMPTY: TAddCandidateFormValues = {
   status: "New",
   resumeRating: 0,
   notes: "",
-  skills: [""],
+  domainExpertise: "",
+  topSkills: [""],
 };
 
 const AddOrEditCandidate = () => {
   const { jobId } = useParams<{ jobId: string }>();
+  const { id } = useParams<{ id: string }>(); // application/candidate id for edit
+  const isEditMode = Boolean(id);
+
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
   const [addCandidate, { isLoading: isAdding }] = useAddCandidateMutation();
+  const [updateApplication, { isLoading: isUpdating }] =
+    useUpdateApplicationMutation();
+
+  // Fetch existing application for edit mode
+  const { data: singleApplicationResponse, isLoading: isLoadingSingle } =
+    useGetSingleApplicationByIdQuery(id!, {
+      skip: !isEditMode,
+    });
+
+  const existingApplication = singleApplicationResponse?.data;
 
   const user = useSelector(useCurrentUser) as TUser;
   const role = user?.role;
@@ -88,24 +106,56 @@ const AddOrEditCandidate = () => {
     handleSubmit,
     watch,
     setValue,
+    reset,
     control,
     formState: { errors },
   } = useForm<TAddCandidateFormValues>({ defaultValues: EMPTY });
 
-  const skillsArray = useFieldArray<any>({
+  const topSkillsArray = useFieldArray<any>({
     control,
-    name: "skills",
+    name: "topSkills",
   });
+
   const rating = watch("resumeRating");
   const source = watch("source");
 
-  // Pre-fill jobId if passed in URL
+  // Pre-fill jobId if passed in URL (Add mode)
   useEffect(() => {
     const jobParam = searchParams.get("job");
     if (jobParam) {
       setValue("jobId", jobParam);
     }
   }, [searchParams, setValue]);
+
+  // Pre-fill form when editing
+  useEffect(() => {
+    if (isEditMode && existingApplication) {
+      const app = existingApplication;
+      const skills =
+        Array.isArray(app.topSkills) && app.topSkills.length > 0
+          ? app.topSkills
+          : [""];
+
+      reset({
+        name: app.name || "",
+        email: app.email || "",
+        phoneNumber: app.phoneNumber || "",
+        jobId: app.jobId?._id || app.jobId || "",
+        experience: app.experience || "",
+        source: app.source || "HR",
+        referredBy: app.referredBy?._id || "",
+        status: app.status || "New",
+        resumeRating: app.resumeRating ?? 0,
+        notes: app.notes || "",
+        domainExpertise: app.domainExpertise || "",
+        topSkills: skills,
+      });
+
+      if (app.referredBy?._id) {
+        setSelectedEmployeeId(app.referredBy._id);
+      }
+    }
+  }, [isEditMode, existingApplication, reset]);
 
   // ---- File Upload Handler ----
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -117,14 +167,12 @@ const AddOrEditCandidate = () => {
       return;
     }
 
-    // Validate strict PDF only
     if (file.type !== "application/pdf") {
       setResumeError("Only PDF files are allowed.");
       e.target.value = "";
       return;
     }
 
-    // Validate size (5MB limit)
     if (file.size > 5 * 1024 * 1024) {
       setResumeError("File must be smaller than 5 MB.");
       e.target.value = "";
@@ -142,43 +190,108 @@ const AddOrEditCandidate = () => {
 
   // ---- Submit ----
   const handleFormSubmit = async (data: TAddCandidateFormValues) => {
-    if (!resumeFile) {
+    // In Add mode, resume is mandatory. In Edit mode, resume is optional (existing kept)
+    if (!isEditMode && !resumeFile) {
       setResumeError("Please upload the candidate's PDF resume.");
       return;
     }
 
-    // Use FormData because we are sending a file
+    // Normalize topSkills
+    const cleanedTopSkills = (data.topSkills || [])
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (cleanedTopSkills.length === 0) {
+      toast.error("At least one top skill is required.");
+      return;
+    }
+
+    if (!data.domainExpertise.trim()) {
+      toast.error("Domain expertise is required.");
+      return;
+    }
+
+    /* ================================================================
+     * EDIT MODE → JSON PATCH via updateApplication
+     * ================================================================ */
+    if (isEditMode && id) {
+      const payload = {
+        name: data.name,
+        email: data.email.toLowerCase(),
+        phoneNumber: data.phoneNumber,
+        experience: data.experience,
+        source: data.source,
+        referredBy: selectedEmployeeId || undefined,
+        status: data.status,
+        resumeRating: Number(data.resumeRating),
+        notes: data.notes,
+        domainExpertise: data.domainExpertise.trim(),
+        topSkills: cleanedTopSkills,
+      };
+
+      try {
+        await updateApplication({
+         id: id,
+         data: payload,
+        }).unwrap();
+        toast.success("Candidate updated successfully.");
+        navigate(-1);
+      } catch (err: any) {
+        console.error(err);
+        toast.error(err?.data?.message || "Failed to update candidate.");
+      }
+      return;
+    }
+
+    /* ================================================================
+     * ADD MODE → FormData via addCandidate
+     * ================================================================ */
     const formData = new FormData();
 
     formData.append("name", data.name);
     formData.append("email", data.email);
     formData.append("phoneNumber", data.phoneNumber);
-    formData.append("jobId", jobId!);
+
+    if (jobId) {
+      formData.append("jobId", jobId);
+    }
+
     formData.append("experience", data.experience);
     formData.append("source", data.source);
-    formData.append("referredBy", selectedEmployeeId);
+    if (selectedEmployeeId) {
+      formData.append("referredBy", selectedEmployeeId);
+    }
     formData.append("status", data.status);
     formData.append("resumeRating", String(data.resumeRating));
     formData.append("notes", data.notes);
+    formData.append("domainExpertise", data.domainExpertise.trim());
+    formData.append("topSkills", JSON.stringify(cleanedTopSkills));
 
-    // Append skills array as a JSON string (matching your backend)
-    formData.append(
-      "skills",
-      JSON.stringify((data.skills || []).map((s) => s.trim()).filter(Boolean)),
-    );
-
-    // Append the PDF File (Key must be "resume" to match backend multer)
-    formData.append("file", resumeFile);
+    if (resumeFile) {
+      formData.append("file", resumeFile);
+    }
 
     try {
       await addCandidate(formData).unwrap();
       toast.success("Candidate added successfully.");
-      navigate(`/dashboard/${role}/applications/${jobId}`);
+      if (jobId) {
+        navigate(`/dashboard/${role}/applications/${jobId}`);
+      } else {
+        navigate(`/dashboard/${role}/candidates`);
+      }
     } catch (err: any) {
       console.error(err);
       toast.error(err?.data?.message || "Failed to add candidate.");
     }
   };
+
+  if (isEditMode && isLoadingSingle) {
+    return (
+      <div className="h-[60vh] flex items-center justify-center">
+        <p className="text-neutral-65">Loading candidate…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="font-Montserrat">
@@ -188,17 +301,19 @@ const AddOrEditCandidate = () => {
           className="inline-flex items-center gap-2 text-neutral-40 hover:text-neutral-30 text-sm"
         >
           <FiArrowLeft />
-          Back to Applications
+          Back
         </button>
       </div>
 
       <DashboardContainer>
         <div className="mb-6">
           <h1 className="text-xl font-bold text-neutral-40">
-            Add New Candidate
+            {isEditMode ? "Edit Candidate" : "Add New Candidate"}
           </h1>
           <p className="text-sm text-neutral-65 mt-1">
-            Add a candidate manually or on behalf of an employee referral.
+            {isEditMode
+              ? "Update candidate details, domain expertise, and skills."
+              : "Add a candidate manually or on behalf of an employee referral."}
           </p>
         </div>
 
@@ -213,7 +328,7 @@ const AddOrEditCandidate = () => {
                 label="Full Name"
                 placeholder="e.g. Mrinali Roy"
                 error={errors.name}
-                isRequired
+                isRequired={isEditMode ? false : true}
                 {...register("name", { required: "Name is required" })}
               />
               <TextInput
@@ -279,7 +394,6 @@ const AddOrEditCandidate = () => {
                     </span>
                     <span>
                       <span className="text-neutral-85 leading-4 text-[13px] font-medium tracking-[-0.14]">
-                        {" "}
                         Required
                       </span>
                     </span>
@@ -302,7 +416,40 @@ const AddOrEditCandidate = () => {
             </div>
           </Section>
 
-          {/* ================= SECTION 3: Evaluation ================= */}
+          {/* ================= SECTION 3: Expertise & Skills ================= */}
+          <Section title="Domain Expertise & Top Skills">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <TextInput
+                label="Domain Expertise"
+                placeholder="e.g. QA Tester Mobile App, Business Analyst Banking"
+                error={errors.domainExpertise}
+                isRequired
+                {...register("domainExpertise", {
+                  required: "Domain expertise is required",
+                })}
+              />
+
+              <div>
+                <DynamicList
+                  label="Top Skills"
+                  placeholder="Type a skill and press Enter…"
+                  fields={topSkillsArray.fields as any}
+                  register={register}
+                  name="topSkills"
+                  onAdd={() => {
+                    topSkillsArray.append("" as any);
+                  }}
+                  onRemove={(i) => topSkillsArray.remove(i)}
+                  watch={watch}
+                  setValue={setValue}
+                  error={errors.topSkills as any}
+                  chipStyle="skill"
+                />
+              </div>
+            </div>
+          </Section>
+
+          {/* ================= SECTION 4: Evaluation ================= */}
           <Section title="Evaluation">
             <div>
               <label className="block text-sm text-neutral-40 mb-2">
@@ -329,22 +476,6 @@ const AddOrEditCandidate = () => {
             </div>
 
             <div className="mt-5">
-              <DynamicList
-                label="Skills"
-                placeholder="Type a skill and press Enter…"
-                fields={skillsArray.fields as any}
-                register={register}
-                name="skills"
-                onAdd={() => skillsArray.append("" as any)}
-                onRemove={(i) => skillsArray.remove(i)}
-                watch={watch}
-                setValue={setValue}
-                error={errors.skills as any}
-                chipStyle="skill"
-              />
-            </div>
-
-            <div className="mt-5">
               <TextArea
                 label="Internal Notes"
                 placeholder="Any internal notes about this candidate..."
@@ -355,7 +486,7 @@ const AddOrEditCandidate = () => {
             </div>
           </Section>
 
-          {/* ================= SECTION 4: Resume Upload ================= */}
+          {/* ================= SECTION 5: Resume Upload ================= */}
           <Section title="Resume / CV">
             <div className="flex flex-col gap-2">
               {!resumeFile ? (
@@ -365,7 +496,9 @@ const AddOrEditCandidate = () => {
                 >
                   <FiUploadCloud size={28} className="text-neutral-50" />
                   <p className="text-sm text-neutral-40 font-medium">
-                    Click to upload candidate's resume
+                    {isEditMode
+                      ? "Click to replace resume (optional)"
+                      : "Click to upload candidate's resume"}
                   </p>
                   <p className="text-xs text-neutral-65">
                     PDF format only. Max 5 MB.
@@ -405,6 +538,12 @@ const AddOrEditCandidate = () => {
                 </div>
               )}
 
+              {isEditMode && !resumeFile && existingApplication?.resumeUrl && (
+                <p className="text-xs text-neutral-65">
+                  Current resume is kept unless you upload a new one.
+                </p>
+              )}
+
               {resumeError && (
                 <p className="text-xs text-red-500 mt-1">{resumeError}</p>
               )}
@@ -418,16 +557,14 @@ const AddOrEditCandidate = () => {
               label="Cancel"
               type="button"
               classNames="py-2 px-4"
-              onClick={() =>
-                navigate(`/dashboard/${role}/job/applications/${jobId}`)
-              }
+              onClick={() => navigate(-1)}
             />
             <Button
               variant="primary"
-              label="Add Candidate"
+              label={isEditMode ? "Update Candidate" : "Add Candidate"}
               type="submit"
               classNames="py-2 px-4"
-              isLoading={isAdding}
+              isLoading={isAdding || isUpdating}
             />
           </div>
         </form>

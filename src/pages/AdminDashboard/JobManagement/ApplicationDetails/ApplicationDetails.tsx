@@ -17,6 +17,7 @@ import {
   FiUserCheck,
   FiFileText,
   FiBriefcase,
+  FiZap,
 } from "react-icons/fi";
 
 import DashboardContainer from "../../../../components/Dashboard/SharedComponents/DashboardContainer/DashboardContainer";
@@ -125,9 +126,33 @@ const ApplicationDetails = () => {
               </h1>
               <CandidateStatusBadge status={application.status} />
             </div>
+            {/* Domain Expertise + Top Skills */}
+            <div className="mt-2 flex flex-col gap-2">
+              {application.domainExpertise && (
+                <span className="text-sm">{application.domainExpertise}</span>
+              )}
+
+              {Array.isArray(application.topSkills) &&
+                application.topSkills.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-65 uppercase tracking-wide mr-1">
+                      <FiZap size={12} className="text-primary-10" />
+                      Top Skills
+                    </span>
+                    {application.topSkills.map((skill: string, idx: number) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-0.5 text-xs bg-neutral-105 text-neutral-40 rounded-md border border-neutral-98"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                )}
+            </div>
 
             {/* Job title + department + applied date on one line */}
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-65">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-65 mt-4">
               {application.jobTitle && (
                 <span className="inline-flex items-center gap-1.5">
                   <FiBriefcase size={13} className="text-neutral-50" />
@@ -135,13 +160,15 @@ const ApplicationDetails = () => {
                 </span>
               )}
               {application.department && (
-                <>
+                <div className="flex items-center gap-2">
                   <span className="text-neutral-50/50">·</span>
                   <span>{application.department}</span>
-                </>
+                </div>
               )}
-              <span className="text-neutral-50/50">·</span>
-              <span>Applied {formatDate(application.createdAt)}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-neutral-50/50">·</span>
+                <span>Applied {formatDate(application.createdAt)}</span>
+              </div>
             </div>
 
             {/* Contact row */}
@@ -180,6 +207,17 @@ const ApplicationDetails = () => {
                 ID: {application._id || "—"}
               </span>
             </div>
+
+            {application?.notes && (
+              <div className="p-3 rounded-xl bg-neutral-105 border border-neutral-98 mt-6">
+                <p className="text-sm font-semibold text-neutral-40 truncate">
+                  Internal Notes
+                </p>
+                <p className="text-xs text-neutral-65 mt-2">
+                  {application?.notes}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </DashboardContainer>
@@ -189,7 +227,7 @@ const ApplicationDetails = () => {
        * ==================================================================== */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         {/* Rating card */}
-        <div className="rounded-2xl border border-neutral-98 p-5 bg-gradient-to-br from-neutral-105 to-white hover:shadow-sm transition-shadow">
+        <div className="rounded-2xl border border-neutral-98 p-5 bg-linear-to-br from-neutral-105 to-white hover:shadow-sm transition-shadow">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <FiStar className="text-yellow-500" size={16} />
@@ -216,7 +254,7 @@ const ApplicationDetails = () => {
 
           <div className="mt-3 h-2 bg-neutral-98 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-yellow-400 to-primary-10 rounded-full transition-all duration-500"
+              className="h-full bg-linear-to-r from-yellow-400 to-primary-10 rounded-full transition-all duration-500"
               style={{ width: `${(application?.resumeRating / 10) * 100}%` }}
             />
           </div>

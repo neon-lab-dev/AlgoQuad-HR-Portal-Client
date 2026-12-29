@@ -21,6 +21,7 @@ import VerifyOTP from "../pages/Auth/VerifyOTP/VerifyOTP";
 import MyTimesheet from "../pages/MyTimesheet/MyTimesheet";
 import TeamTimesheet from "../pages/AdminDashboard/TeamTimesheet/TeamTimesheet";
 import ProtectedRoute from "./ProtectedRoute";
+import Candidates from "../pages/AdminDashboard/Candidates/Candidates";
 
 export const router = createBrowserRouter([
   {
@@ -91,10 +92,14 @@ export const router = createBrowserRouter([
         path: "candidate/add/:jobId",
         element: <AddOrEditCandidate />,
       },
-      // {
-      //   path: "candidate/edit/:id",
-      //   element: <AddOrEditCandidate />,
-      // },
+      {
+        path: "candidate/add",
+        element: <AddOrEditCandidate />,
+      },
+      {
+        path: "candidate/edit/:id",
+        element: <AddOrEditCandidate />,
+      },
       {
         path: "employees",
         element: <Employees />,
@@ -122,6 +127,10 @@ export const router = createBrowserRouter([
       {
         path: "team-timesheet",
         element: <TeamTimesheet />,
+      },
+      {
+        path: "candidates",
+        element: <Candidates />,
       },
     ],
   },
@@ -166,6 +175,10 @@ export const router = createBrowserRouter([
         path: "candidate/add/:jobId",
         element: <AddOrEditCandidate />,
       },
+      {
+        path: "candidate/add",
+        element: <AddOrEditCandidate />,
+      },
       // {
       //   path: "candidate/edit/:id",
       //   element: <AddOrEditCandidate />,
@@ -197,6 +210,10 @@ export const router = createBrowserRouter([
       {
         path: "team-timesheet",
         element: <TeamTimesheet />,
+      },
+      {
+        path: "candidates",
+        element: <Candidates />,
       },
     ],
   },

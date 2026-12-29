@@ -11,10 +11,9 @@ import {
   FiFile,
   FiRefreshCw,
 } from "react-icons/fi";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
-
 import StatusCard from "../../../../components/Dashboard/SharedComponents/StatusCard/StatusCard";
 import DashboardContainer from "../../../../components/Dashboard/SharedComponents/DashboardContainer/DashboardContainer";
 import SearchInput from "../../../../components/Reusable/SearchInput/SearchInput";
@@ -156,8 +155,8 @@ const Jobs = () => {
     const tableData =
     allJobs?.map((job: TJob) => ({
       _id: job._id,
-      jobId: job.jobId,
-      title: job.title,
+      jobId: (<Link to={`/dashboard/${user?.role}/job/${job?._id}`} className="hover:underline">{job.jobId}</Link>),
+      title: (<Link to={`/dashboard/${user?.role}/job/${job?._id}`} className="hover:underline">{job.title}</Link>),
       // Keep it as a plain string for the Excel export
       salary: job?.salary?.min !== 0
         ? `${job.salary.currency || "INR"}${job.salary.min || 0} - ${job.salary.currency || "INR"}${job.salary.max || 0}` 
