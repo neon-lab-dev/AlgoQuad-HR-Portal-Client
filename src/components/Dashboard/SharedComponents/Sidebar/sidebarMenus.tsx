@@ -64,7 +64,11 @@ export const adminMenus = [
   {
     name: "Candidates",
     link: "/dashboard/admin/candidates",
+<<<<<<< HEAD
     icon: HiOutlineIdentification,
+=======
+    icon: HiOutlineClipboardDocumentList,
+>>>>>>> 90334b3c8660594908e632ce5efc45b70eeb4995
   },
   // {
   //   name: "Queries",
