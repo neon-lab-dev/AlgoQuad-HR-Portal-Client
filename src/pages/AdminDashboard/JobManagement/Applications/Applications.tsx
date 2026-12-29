@@ -79,7 +79,7 @@ const Applications = () => {
     isLoading,
     isFetching,
   } = useGetAllApplicationsByJobIdQuery({
-    jobId : jobId as string,
+    jobId: jobId as string,
     keyword: searchValue,
     skip,
     limit,
@@ -180,7 +180,7 @@ const Applications = () => {
   // ---- Table data ----
   const tableData =
     allApplications?.map((c: TApplication) => ({
-      _id: c._id,
+      _id: c._id, // kept for rowKey, actions, bulk select — not shown as a column
       candidate: {
         name: c.name,
         email: c.email,
@@ -212,15 +212,20 @@ const Applications = () => {
     })) || [];
 
   const columns = [
-    { key: "_id", label: "ID" },
     {
       key: "candidate",
       label: "Candidate",
       render: (row: any) => (
         <div className="flex flex-col leading-tight">
-          <span className="text-neutral-40 font-medium">
+          <button
+            type="button"
+            onClick={() =>
+              navigate(`/dashboard/${role}/application/${row._id}`)
+            }
+            className="text-primary hover:underline font-medium text-left"
+          >
             {row.candidate.name}
-          </span>
+          </button>
           <span className="text-xs text-neutral-65">{row.candidate.email}</span>
           <span className="text-xs text-neutral-65">{row.candidate.phone}</span>
         </div>

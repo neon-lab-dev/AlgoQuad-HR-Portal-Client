@@ -9,8 +9,8 @@ import { setUser } from "../Features/Auth/authSlice";
 import Cookies from "js-cookie";
 
 const baseQuery = fetchBaseQuery({
-  // baseUrl: "http://localhost:5000/api/v1",
-  baseUrl: "https://api.algoquad.com/api/v1",
+  baseUrl: "http://localhost:5000/api/v1",
+  // baseUrl: "https://api.algoquad.com/api/v1",
   // baseUrl: "https://algoquad-server.onrender.com/api/v1",   // Development DB
   credentials: "include",
   prepareHeaders: (headers, { getState }) => {
@@ -63,7 +63,7 @@ export const baseApi = createApi({
     "jobs",
     "application",
     "employee",
-    "timesheet"
+    "timesheet",
   ],
   endpoints: () => ({}),
 });
