@@ -179,10 +179,10 @@ export const router = createBrowserRouter([
         path: "candidate/add",
         element: <AddOrEditCandidate />,
       },
-      // {
-      //   path: "candidate/edit/:id",
-      //   element: <AddOrEditCandidate />,
-      // },
+      {
+        path: "candidate/edit/:id",
+        element: <AddOrEditCandidate />,
+      },
       {
         path: "employees",
         element: <Employees />,
