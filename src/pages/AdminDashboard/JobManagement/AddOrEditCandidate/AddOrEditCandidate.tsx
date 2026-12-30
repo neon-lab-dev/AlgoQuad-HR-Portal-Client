@@ -352,10 +352,6 @@ const AddOrEditCandidate = () => {
                 isRequired
                 {...register("phoneNumber", {
                   required: "Phone is required",
-                  pattern: {
-                    value: /^[+\d][\d\s\-()]{6,}$/,
-                    message: "Enter a valid phone number",
-                  },
                 })}
               />
               <TextInput
